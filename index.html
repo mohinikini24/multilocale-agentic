@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mirror - AI Multi-Language Flow</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            mirror: {
+              orange: '#e67e22',
+              'orange-hover': '#d35400',
+              coral: '#e8533f',
+              'coral-hover': '#d44332',
+              navy: '#1e3a5f',
+              'navy-hover': '#162d4a',
+              blue: '#3b82f6',
+              success: '#22c55e',
+              error: '#ef4444',
+              recording: '#dc2626',
+            },
+          },
+        },
+      },
+    }
+  </script>
+  <style>
+    *{box-sizing:border-box}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',sans-serif;margin:0}
+    @keyframes countdownPulse{0%{transform:scale(.5);opacity:0}50%{transform:scale(1.2);opacity:1}100%{transform:scale(1);opacity:1}}
+    .countdown-number{animation:countdownPulse .8s ease-out}
+    @keyframes recordingPulse{0%,100%{opacity:1}50%{opacity:.4}}
+    .recording-dot{animation:recordingPulse 1.2s ease-in-out infinite}
+    @keyframes slideUp{from{transform:translateY(12px);opacity:0}to{transform:translateY(0);opacity:1}}
+    .slide-up{animation:slideUp .3s ease-out}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    .fade-in{animation:fadeIn .3s ease-out}
+    @keyframes blueBorderPulse{0%,100%{box-shadow:inset 0 0 0 3px #3b82f6,0 0 15px rgba(59,130,246,0.2)}50%{box-shadow:inset 0 0 0 3px #60a5fa,0 0 30px rgba(59,130,246,0.4)}}
+    .system-control-border{animation:blueBorderPulse 2s ease-in-out infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .animate-spin{animation:spin 1s linear infinite}
+    @keyframes typingDot{0%,80%,100%{opacity:.3}40%{opacity:1}}
+    .typing-dot:nth-child(1){animation:typingDot 1.4s infinite}
+    .typing-dot:nth-child(2){animation:typingDot 1.4s .2s infinite}
+    .typing-dot:nth-child(3){animation:typingDot 1.4s .4s infinite}
+    .scrollbar-thin::-webkit-scrollbar{width:5px}
+    .scrollbar-thin::-webkit-scrollbar-track{background:transparent}
+    .scrollbar-thin::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:3px}
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+  <div id="root"></div>
+  <script type="importmap">
+  {"imports":{"react":"https://esm.sh/react@18.3.1","react-dom/client":"https://esm.sh/react-dom@18.3.1/client","react/jsx-runtime":"https://esm.sh/react@18.3.1/jsx-runtime"}}
+  </script>
+  <script type="module">
+    import React from 'react';
+    import { createRoot } from 'react-dom/client';
+    const{useState,useEffect,useCallback,useRef,createElement:h,Fragment}=React;
+
+    // ─── Icons ─────────────────────────────────────────────────────────
+    function Ic({children,size=20,className='',...p}){return h('svg',{width:size,height:size,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2,strokeLinecap:'round',strokeLinejoin:'round',className,...p},children)}
+    function ChevronLeft(p){return h(Ic,p,h('path',{d:'M15 18l-6-6 6-6'}))}
+    function ChevronRight(p){return h(Ic,p,h('path',{d:'M9 18l6-6-6-6'}))}
+    function ChevronDown(p){return h(Ic,p,h('path',{d:'M6 9l6 6 6-6'}))}
+    function ChevronUp(p){return h(Ic,p,h('path',{d:'M18 15l-6-6-6 6'}))}
+    function XIcon(p){return h(Ic,p,h(Fragment,null,h('path',{d:'M18 6L6 18'}),h('path',{d:'M6 6l12 12'})))}
+    function Minus(p){return h(Ic,p,h('path',{d:'M5 12h14'}))}
+    function Pin(p){return h(Ic,p,h(Fragment,null,h('line',{x1:12,y1:17,x2:12,y2:22}),h('path',{d:'M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z'})))}
+    function MonitorPlay(p){return h(Ic,p,h(Fragment,null,h('rect',{x:2,y:3,width:20,height:14,rx:2}),h('polygon',{points:'10 8 16 12 10 16'}),h('line',{x1:8,y1:21,x2:16,y2:21}),h('line',{x1:12,y1:17,x2:12,y2:21})))}
+    function Pencil(p){return h(Ic,p,h(Fragment,null,h('path',{d:'M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z'}),h('path',{d:'M15 5l4 4'})))}
+    function Trash2(p){return h(Ic,p,h(Fragment,null,h('path',{d:'M3 6h18'}),h('path',{d:'M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6'}),h('path',{d:'M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2'})))}
+    function Sparkles(p){return h(Ic,p,h(Fragment,null,h('path',{d:'M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z'}),h('path',{d:'M20 3v4'}),h('path',{d:'M22 5h-4'})))}
+    function Globe(p){return h(Ic,p,h(Fragment,null,h('circle',{cx:12,cy:12,r:10}),h('path',{d:'M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20'}),h('path',{d:'M2 12h20'})))}
+    function Languages(p){return h(Ic,p,h(Fragment,null,h('path',{d:'M5 8l6 6'}),h('path',{d:'M4 14l6-6 2-3'}),h('path',{d:'M2 5h12'}),h('path',{d:'M7 2h1'}),h('path',{d:'M22 22l-5-10-5 10'}),h('path',{d:'M14 18h6'})))}
+    function Check(p){return h(Ic,p,h('path',{d:'M20 6L9 17l-5-5'}))}
+    function CheckCircle2(p){return h(Ic,p,h(Fragment,null,h('circle',{cx:12,cy:12,r:10}),h('path',{d:'M9 12l2 2 4-4'})))}
+    function Loader2(p){return h(Ic,{...p,className:(p.className||'')+' animate-spin'},h('path',{d:'M21 12a9 9 0 1 1-6.219-8.56'}))}
+    function ExternalLink(p){return h(Ic,p,h(Fragment,null,h('path',{d:'M15 3h6v6'}),h('path',{d:'M10 14L21 3'}),h('path',{d:'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'})))}
+    function MoreVertical(p){return h(Ic,p,h(Fragment,null,h('circle',{cx:12,cy:12,r:1}),h('circle',{cx:12,cy:5,r:1}),h('circle',{cx:12,cy:19,r:1})))}
+    function Maximize2(p){return h(Ic,p,h(Fragment,null,h('polyline',{points:'15 3 21 3 21 9'}),h('polyline',{points:'9 21 3 21 3 15'}),h('line',{x1:21,y1:3,x2:14,y2:10}),h('line',{x1:3,y1:21,x2:10,y2:14})))}
+    function Grid(p){return h(Ic,p,h(Fragment,null,h('rect',{x:3,y:3,width:7,height:7}),h('rect',{x:14,y:3,width:7,height:7}),h('rect',{x:3,y:14,width:7,height:7}),h('rect',{x:14,y:14,width:7,height:7})))}
+    function Pause(p){return h(Ic,p,h(Fragment,null,h('rect',{x:6,y:4,width:4,height:16}),h('rect',{x:14,y:4,width:4,height:16})))}
+    function Bot(p){return h(Ic,p,h(Fragment,null,h('path',{d:'M12 8V4H8'}),h('rect',{x:4,y:8,width:16,height:12,rx:2}),h('path',{d:'M2 14h2'}),h('path',{d:'M20 14h2'}),h('path',{d:'M15 13v2'}),h('path',{d:'M9 13v2'})))}
+    function Zap(p){return h(Ic,p,h('polygon',{points:'13 2 3 14 12 14 11 22 21 10 12 10 13 2'}))}
+    function Eye(p){return h(Ic,p,h(Fragment,null,h('path',{d:'M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z'}),h('circle',{cx:12,cy:12,r:3})))}
+    function AlertTriangle(p){return h(Ic,p,h(Fragment,null,h('path',{d:'M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z'}),h('line',{x1:12,y1:9,x2:12,y2:13}),h('line',{x1:12,y1:17,x2:12.01,y2:17})))}
+    function Link2(p){return h(Ic,p,h(Fragment,null,h('path',{d:'M9 17H7A5 5 0 0 1 7 7h2'}),h('path',{d:'M15 7h2a5 5 0 1 1 0 10h-2'}),h('line',{x1:8,y1:12,x2:16,y2:12})))}
+    function MousePointer(p){return h(Ic,p,h(Fragment,null,h('path',{d:'M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z'}),h('path',{d:'M13 13l6 6'})))}
+    function MenuIcon(p){return h(Ic,p,h(Fragment,null,h('line',{x1:4,y1:6,x2:20,y2:6}),h('line',{x1:4,y1:12,x2:20,y2:12}),h('line',{x1:4,y1:18,x2:20,y2:18})))}
+    function Shield(p){return h(Ic,p,h('path',{d:'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'}))}
+    function FileText(p){return h(Ic,p,h(Fragment,null,h('path',{d:'M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z'}),h('polyline',{points:'14 2 14 8 20 8'}),h('line',{x1:16,y1:13,x2:8,y2:13}),h('line',{x1:16,y1:17,x2:8,y2:17}),h('line',{x1:10,y1:9,x2:8,y2:9})))}
+    function Play(p){return h(Ic,p,h('polygon',{points:'5 3 19 12 5 21 5 3'}))}
+
+    // ─── Data ──────────────────────────────────────────────────────────
+    const FLOWS=[
+      {id:'sf-lead',name:'Salesforce_Lead Creation',url:'https://whatfix--prerelease.sandbox.lightning.force.com',firstScreenPath:'/lightning/o/Lead/list',defaultLanguage:'en',totalScreens:7,screens:[
+        {id:'s1',title:'Click on New',desc:'Navigate to lead creation',inputs:[{id:'i1',label:'Hello',dv:'Hello'},{id:'i2',label:'Name',dv:'Name'},{id:'i3',label:'Title',dv:'Title'}]},
+        {id:'s2',title:'Click on Lead Status',desc:'Select lead status',inputs:[]},{id:'s3',title:'Select "New"',desc:'Choose status',inputs:[]},
+        {id:'s4',title:'Fill in Lead Details',desc:'Enter lead info',inputs:[{id:'i4',label:'Last Name',dv:'Last Name'},{id:'i5',label:'Company',dv:'Company'},{id:'i6',label:'Email',dv:'Email'}]},
+        {id:'s5',title:'Fill Additional Details',desc:'More details',inputs:[{id:'i7',label:'Phone',dv:'Phone'},{id:'i8',label:'Website',dv:'Website'},{id:'i9',label:'No. of Employees',dv:'No. of Employees'}]},
+        {id:'s6',title:'Click on mic',desc:'Voice input',inputs:[]},{id:'s7',title:'Click on Save',desc:'Save lead',inputs:[]}]},
+      {id:'marketing',name:'Marketing-analysis',url:'https://app.example.com',firstScreenPath:'/marketing',defaultLanguage:'en',totalScreens:5,screens:[{id:'s1',title:'Open Dashboard',desc:'Navigate',inputs:[{id:'i10',label:'Campaign Name',dv:'Campaign Name'}]},{id:'s2',title:'Click New Campaign',desc:'Create',inputs:[]},{id:'s3',title:'Fill Details',desc:'Enter',inputs:[{id:'i12',label:'Start Date',dv:'Start Date'}]},{id:'s4',title:'Set Audience',desc:'Define',inputs:[]},{id:'s5',title:'Save',desc:'Save',inputs:[]}]},
+      {id:'feedback',name:'Customer-feedback',url:'https://feedback.example.com',firstScreenPath:'/forms',defaultLanguage:'en',totalScreens:4,screens:[{id:'s1',title:'Open Forms',desc:'Navigate',inputs:[{id:'i15',label:'Form Title',dv:'Form Title'}]},{id:'s2',title:'Add Question',desc:'Add',inputs:[]},{id:'s3',title:'Set Rating',desc:'Config',inputs:[]},{id:'s4',title:'Publish',desc:'Publish',inputs:[]}]},
+      {id:'product',name:'Product-launch-review',url:'https://launch.example.com',firstScreenPath:'/products',defaultLanguage:'en',totalScreens:3,screens:[{id:'s1',title:'Select Product',desc:'Choose',inputs:[]},{id:'s2',title:'Review',desc:'Review',inputs:[]},{id:'s3',title:'Approve',desc:'Submit',inputs:[]}]},
+      {id:'engagement',name:'User-engagement-stats',url:'https://analytics.example.com',firstScreenPath:'/engagement',defaultLanguage:'en',totalScreens:4,screens:[{id:'s1',title:'Open Analytics',desc:'Navigate',inputs:[]},{id:'s2',title:'Set Range',desc:'Choose',inputs:[]},{id:'s3',title:'Generate',desc:'Run',inputs:[]},{id:'s4',title:'Export',desc:'Download',inputs:[]}]},
+      {id:'competitor',name:'Competitor-comparison',url:'https://intel.example.com',firstScreenPath:'/compare',defaultLanguage:'en',totalScreens:3,screens:[{id:'s1',title:'Select Competitors',desc:'Choose',inputs:[]},{id:'s2',title:'Compare',desc:'View',inputs:[]},{id:'s3',title:'Export',desc:'Download',inputs:[]}]},
+      {id:'revenue',name:'Revenue-projection',url:'https://finance.example.com',firstScreenPath:'/revenue',defaultLanguage:'en',totalScreens:3,screens:[{id:'s1',title:'Select Period',desc:'Choose',inputs:[]},{id:'s2',title:'View Projection',desc:'View',inputs:[]},{id:'s3',title:'Save Report',desc:'Save',inputs:[]}]},
+      {id:'traffic',name:'Website-traffic-report',url:'https://web.example.com',firstScreenPath:'/traffic',defaultLanguage:'en',totalScreens:3,screens:[{id:'s1',title:'Open Report',desc:'Navigate',inputs:[]},{id:'s2',title:'Filter',desc:'Filter',inputs:[]},{id:'s3',title:'Download',desc:'Export',inputs:[]}]},
+      {id:'social',name:'Social-media-perf',url:'https://social.example.com',firstScreenPath:'/social',defaultLanguage:'en',totalScreens:3,screens:[{id:'s1',title:'Dashboard',desc:'View',inputs:[]},{id:'s2',title:'Post Analysis',desc:'Analyze',inputs:[]},{id:'s3',title:'Report',desc:'Generate',inputs:[]}]},
+      {id:'email',name:'Email-campaign-results',url:'https://email.example.com',firstScreenPath:'/campaigns',defaultLanguage:'en',totalScreens:3,screens:[{id:'s1',title:'Select Campaign',desc:'Choose',inputs:[]},{id:'s2',title:'View Results',desc:'View',inputs:[]},{id:'s3',title:'Export',desc:'Export',inputs:[]}]},
+      {id:'market',name:'Market-research-',url:'https://research.example.com',firstScreenPath:'/research',defaultLanguage:'en',totalScreens:3,screens:[{id:'s1',title:'New Research',desc:'Create',inputs:[]},{id:'s2',title:'Add Data',desc:'Enter',inputs:[]},{id:'s3',title:'Analyze',desc:'Run',inputs:[]}]},
+      {id:'sales',name:'Sales-forecast',url:'https://sales.example.com',firstScreenPath:'/forecast',defaultLanguage:'en',totalScreens:3,screens:[{id:'s1',title:'Select Quarter',desc:'Choose',inputs:[]},{id:'s2',title:'View Forecast',desc:'View',inputs:[]},{id:'s3',title:'Share',desc:'Share',inputs:[]}]},
+    ];
+    const LANGS=[{code:'fr',name:'French'},{code:'es',name:'Spanish'},{code:'de',name:'German'},{code:'pt',name:'Portuguese'},{code:'ja',name:'Japanese'},{code:'zh',name:'Chinese (Simplified)'},{code:'ko',name:'Korean'},{code:'it',name:'Italian'}];
+    const TR={
+      fr:{Hello:'Bonjour',Name:'Nom',Title:'Titre','Last Name':'Nom de famille',Company:'Entreprise',Email:'E-mail',Phone:'Téléphone',Website:'Site web','No. of Employees':"Nombre d'employés",'Campaign Name':'Nom de la campagne','Start Date':'Date de début','Form Title':'Titre du formulaire'},
+      es:{Hello:'Hola',Name:'Nombre',Title:'Título','Last Name':'Apellido',Company:'Empresa',Email:'Correo electrónico',Phone:'Teléfono',Website:'Sitio web','No. of Employees':'N.º de empleados','Campaign Name':'Nombre de la campaña','Start Date':'Fecha de inicio','Form Title':'Título del formulario'},
+      de:{Hello:'Hallo',Name:'Name',Title:'Titel','Last Name':'Nachname',Company:'Unternehmen',Email:'E-Mail',Phone:'Telefon',Website:'Webseite','No. of Employees':'Anzahl der Mitarbeiter','Campaign Name':'Kampagnenname','Start Date':'Startdatum','Form Title':'Formulartitel'},
+    };
+    function tr(v,c){return TR[c]?.[v]??`[${c}] ${v}`}
+    const NAV_TR={en:['Home','Opportunities','Leads','Tasks','Files','Notes','Accounts','Contacts','Campaigns'],fr:['Accueil','Opportunités','Prospects','Tâches','Fichiers','Notes','Comptes','Contacts','Campagnes'],es:['Inicio','Oportunidades','Clientes pot.','Tareas','Archivos','Notas','Cuentas','Contactos','Campañas'],de:['Startseite','Chancen','Leads','Aufgaben','Dateien','Notizen','Konten','Kontakte','Kampagnen']};
+    const HDR_TR={en:['Name','Title','Company','Phone','Mobile','Email'],fr:['Nom','Titre','Entreprise','Téléphone','Mobile','E-mail'],es:['Nombre','Título','Empresa','Teléfono','Móvil','Correo'],de:['Name','Titel','Unternehmen','Telefon','Mobilfunk','E-Mail']};
+    const SEC_TR={en:{leads:'Leads',recent:'Recently Viewed',items:'items',updated:'Updated a few seconds ago',search:'Search...'},fr:{leads:'Prospects',recent:'Vus récemment',items:'éléments',updated:'Mis à jour il y a quelques secondes',search:'Rechercher...'},es:{leads:'Clientes potenciales',recent:'Vistos recientemente',items:'elementos',updated:'Actualizado hace unos segundos',search:'Buscar...'},de:{leads:'Leads',recent:'Kürzlich angesehen',items:'Elemente',updated:'Vor einigen Sekunden aktualisiert',search:'Suchen...'}};
+
+    // ─── Agent Steps Definition ────────────────────────────────────────
+    function buildAgentSteps(flow, lang) {
+      const inputCount = flow.screens.reduce((n,s)=>n+s.inputs.length,0);
+      return [
+        { id:'open', icon:'globe', label:'Opening target application', detail:flow.url, duration:1200 },
+        { id:'navigate', icon:'nav', label:`Navigating to first screen`, detail:flow.firstScreenPath, duration:1500 },
+        { id:'detect-lang', icon:'eye', label:'Detecting current language', detail:'Scanning page content...', duration:1000 },
+        { id:'switch-lang', icon:'lang', label:`Switching interface to ${lang.name}`, detail:'Changing locale settings...', duration:1800 },
+        { id:'verify-lang', icon:'check', label:`Verifying ${lang.name} is active`, detail:'Checking html[lang] attribute...', duration:800 },
+        { id:'validate-url', icon:'globe', label:'Validating URL matches first screen', detail:'Comparing URL patterns...', duration:700 },
+        { id:'validate-screen', icon:'eye', label:'Validating screen content', detail:'Matching DOM fingerprint...', duration:900 },
+        { id:'extract', icon:'file', label:`Found ${inputCount} input fields across ${flow.screens.filter(s=>s.inputs.length>0).length} screens`, detail:'Extracting from flow definition...', duration:600 },
+        { id:'translate', icon:'sparkle', label:`Translating ${inputCount} fields to ${lang.name}`, detail:'Using AI translation engine...', duration:2000 },
+      ];
+    }
+
+    // ─── Agentic Wizard Hook ───────────────────────────────────────────
+    const PII_FIELDS={
+      s1:[{id:'pii-1',label:'Customer Name',value:'John Smith',redacted:false},{id:'pii-2',label:'Email ID',value:'john.smith@acme.com',redacted:false}],
+      s4:[{id:'pii-3',label:'Last Name',value:'Doe',redacted:false},{id:'pii-4',label:'Email',value:'jane.doe@corp.io',redacted:false},{id:'pii-5',label:'Phone',value:'+1-555-0123',redacted:false}],
+      s5:[{id:'pii-6',label:'Phone',value:'+1-555-9876',redacted:false},{id:'pii-7',label:'SSN',value:'123-45-6789',redacted:false}],
+    };
+
+    function useAgentWizard(){
+      const [s,set]=useState({
+        step:'flow-picker', flow:null, lang:null, trans:[], captured:0,
+        agentSteps:[], agentIdx:-1, checkConfirmed:false,
+        screenResults:[], aiInvokedOn:new Set(), aiActive:false, capturePhase:'normal',
+        aiPopup:null, disclaimerChecked:false,
+        flowMode:'happy', piiShowAll:false, piiFields:{}, piiSelected:new Set(),
+        overflowOpen:null,
+      });
+
+      const setFlowMode=useCallback(m=>set(p=>({...p,flowMode:m})),[]);
+      const selectFlow=useCallback(f=>set(p=>({...p,flow:f,step:'language-select'})),[]);
+      const selectLang=useCallback(l=>set(p=>({...p,lang:l})),[]);
+      const togglePiiShowAll=useCallback(()=>set(p=>({...p,piiShowAll:!p.piiShowAll})),[]);
+      const togglePiiSelect=useCallback(id=>set(p=>{const n=new Set(p.piiSelected);n.has(id)?n.delete(id):n.add(id);return{...p,piiSelected:n}}),[]);
+      const redactPii=useCallback(()=>set(p=>{
+        const pf={...p.piiFields};
+        for(const[sid,fields] of Object.entries(pf)){
+          pf[sid]=fields.map(f=>p.piiSelected.has(f.id)?{...f,value:'*'.repeat(f.value.length),redacted:true}:f);
+        }
+        return{...p,piiFields:pf,piiSelected:new Set()};
+      }),[]);
+      const toggleOverflow=useCallback(idx=>set(p=>({...p,overflowOpen:p.overflowOpen===idx?null:idx})),[]);
+
+      const proceed=useCallback(()=>{
+        set(p=>{
+          if(!p.flow||!p.lang)return p;
+          const trans=[];
+          for(const sc of p.flow.screens)for(const inp of sc.inputs)
+            trans.push({inputId:inp.id,screenId:sc.id,label:inp.label,dv:inp.dv,tv:tr(inp.dv,p.lang.code)});
+          return{...p,step:'review-translations',trans};
+        });
+      },[]);
+
+      const updateTrans=useCallback((id,v)=>set(p=>({...p,trans:p.trans.map(t=>t.inputId===id?{...t,tv:v}:t)})),[]);
+      const goToPreCapture=useCallback(()=>set(p=>({...p,step:'pre-capture'})),[]);
+      const toggleCheck=useCallback(()=>set(p=>({...p,checkConfirmed:!p.checkConfirmed})),[]);
+      const startCountdown=useCallback(()=>set(p=>({...p,step:'disclaimer',disclaimerChecked:false})),[]);
+      const toggleDisclaimer=useCallback(()=>set(p=>({...p,disclaimerChecked:!p.disclaimerChecked})),[]);
+      const acknowledgeDisclaimer=useCallback(()=>set(p=>({...p,step:'countdown'})),[]);
+      const AI_PROMPTS=[
+        {msg:'Found two similar navigation links on this page. Which one leads to the target view?',opts:['Top navigation — Tab bar','Left sidebar — Side panel']},
+        {msg:'Multiple buttons with similar labels detected. Which is the correct action?',opts:['Primary action button (top)','Secondary action button (modal)']},
+        {msg:'Element location shifted from expected position. Attempting to locate the correct element.',opts:['Header region — top bar','Content area — form section']},
+        {msg:'Dropdown options have changed since last capture. Identifying the right selection.',opts:['First matching option','Closest label match']},
+      ];
+      const captureTimers=useRef([]);
+      const startCapture=useCallback(()=>set(p=>{
+        captureTimers.current.forEach(t=>clearTimeout(t));
+        captureTimers.current=[];
+        const tot=p.flow?.totalScreens??7;
+        const isHappy=p.flowMode==='happy';
+        const aiScreens=new Set();
+        const failScreen=isHappy?-1:(tot>4?Math.floor(tot/2)+Math.floor(Math.random()*Math.floor(tot/3)):-1);
+        if(!isHappy){
+          while(aiScreens.size<Math.min(2,Math.floor(tot/3))){
+            const idx=1+Math.floor(Math.random()*(tot-1));
+            if(idx!==failScreen)aiScreens.add(idx);
+          }
+          if(failScreen>0)aiScreens.add(failScreen);
+        }
+        const initPii=JSON.parse(JSON.stringify(PII_FIELDS));
+        const results=[];
+        let cum=0;
+        for(let i=1;i<=tot;i++){
+          const needsAI=aiScreens.has(i);
+          const fails=i===failScreen;
+          const baseDelay=1200+Math.floor(Math.random()*1800);
+          if(needsAI){
+            cum+=baseDelay;
+            const aiStart=cum;
+            const prompt=AI_PROMPTS[Math.floor(Math.random()*AI_PROMPTS.length)];
+            const screenRef=p.flow.screens[Math.min(i-1,p.flow.screens.length-1)];
+            const popupData={screenIdx:i,screenTitle:screenRef?.title||`Screen ${i}`,message:prompt.msg,options:prompt.opts,isFail:fails};
+            captureTimers.current.push(setTimeout(()=>set(pv=>({...pv,aiActive:true,capturePhase:'ai-analyzing',aiPopup:{...popupData,startTime:Date.now(),duration:fails?4000:3000}})),aiStart));
+            const aiDuration=fails?4000:3000;
+            cum+=aiDuration;
+            captureTimers.current.push(setTimeout(()=>set(pv=>({...pv,aiActive:false,capturePhase:'normal',aiPopup:null})),cum));
+            cum+=400;
+          }else{
+            cum+=baseDelay;
+          }
+          const screenIdx=i;
+          results.push({screenIdx:i,status:fails?'fail':'success',aiAssisted:needsAI});
+          if(fails){
+            captureTimers.current.push(setTimeout(()=>set(pv=>{
+              captureTimers.current.forEach(t=>clearTimeout(t));
+              const newResults=[...pv.screenResults,results[screenIdx-1]];
+              return{...pv,captured:screenIdx,screenResults:newResults,step:'complete',aiActive:false,aiPopup:null};
+            }),cum));
+            break;
+          }
+          captureTimers.current.push(setTimeout(()=>set(pv=>{
+            const newResults=[...pv.screenResults,results[screenIdx-1]];
+            return{...pv,captured:screenIdx,screenResults:newResults,step:screenIdx>=tot?'complete':pv.step};
+          }),cum));
+        }
+        return{...p,step:'capturing',captured:0,screenResults:[],aiInvokedOn:aiScreens,aiActive:false,capturePhase:'normal',aiPopup:null,piiFields:initPii,piiShowAll:false,piiSelected:new Set(),overflowOpen:null};
+      }),[]);
+      const goBack=useCallback(()=>set(p=>{
+        const m={'language-select':'flow-picker','review-translations':'language-select','pre-capture':'review-translations','disclaimer':'pre-capture'};
+        return{...p,step:m[p.step]??p.step};
+      }),[]);
+      const reset=useCallback(()=>set(p=>({step:'flow-picker',flow:null,lang:null,trans:[],captured:0,agentSteps:[],agentIdx:-1,checkConfirmed:false,screenResults:[],aiInvokedOn:new Set(),aiActive:false,capturePhase:'normal',aiPopup:null,disclaimerChecked:false,flowMode:p.flowMode,piiShowAll:false,piiFields:{},piiSelected:new Set(),overflowOpen:null})),[]);
+      return{...s,setFlowMode,selectFlow,selectLang,proceed,updateTrans,goToPreCapture,toggleCheck,startCountdown,toggleDisclaimer,acknowledgeDisclaimer,startCapture,goBack,reset,togglePiiShowAll,togglePiiSelect,redactPii,toggleOverflow};
+    }
+
+    // ─── Flow Picker ───────────────────────────────────────────────────
+    function FlowPicker({onSelect}){
+      return h('div',{className:'p-4'},
+        h('button',{className:'w-full py-3 px-4 rounded-lg border-2 border-dashed border-mirror-orange text-mirror-orange font-medium flex items-center justify-center gap-2 hover:bg-orange-50 transition-colors mb-5'},
+          h(Sparkles,{size:16}),'Start Mirroring'),
+        h('div',{className:'space-y-0.5'},
+          FLOWS.map(f=>
+            h('button',{key:f.id,onClick:()=>onSelect(f),className:'w-full flex items-center gap-3 px-2 py-2.5 rounded-lg hover:bg-gray-50 transition-colors group text-left'},
+              h('div',{className:'w-5 h-5 rounded bg-indigo-100 flex items-center justify-center shrink-0'},h(MonitorPlay,{size:11,className:'text-indigo-400'})),
+              h('span',{className:'flex-1 text-sm text-gray-700 truncate'},f.name),
+              h('div',{className:'flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity'},
+                h('span',{className:'p-1 rounded hover:bg-gray-200'},h(Pencil,{size:13,className:'text-gray-400'})),
+                h('span',{className:'p-1 rounded hover:bg-gray-200'},h(Trash2,{size:13,className:'text-gray-400'}))),
+              h(ChevronRight,{size:15,className:'text-gray-400 shrink-0'})))));
+    }
+
+    // ─── Language Modal ────────────────────────────────────────────────
+    function LanguageModal({lang,onSelectLang,onProceed,onCancel}){
+      return h(Fragment,null,
+        h('div',{className:'absolute inset-0 bg-black/20 z-10'}),
+        h('div',{className:'absolute inset-0 flex items-start justify-center pt-12 z-20'},
+          h('div',{className:'bg-white rounded-xl p-6 w-[300px] shadow-xl text-gray-900 fade-in'},
+            h('div',{className:'flex items-center justify-between mb-4'},
+              h('h2',{className:'text-base font-semibold'},'Add a language variant'),
+              h('button',{onClick:onCancel,className:'text-gray-400 hover:text-gray-600'},h(XIcon,{size:16}))),
+            h('div',{className:'mb-4'},
+              h('label',{className:'block text-sm font-medium text-gray-700 mb-1.5'},'Select language ',h('span',{className:'text-red-500'},'*')),
+              h('select',{value:lang?.code??'',onChange:e=>{const l=LANGS.find(x=>x.code===e.target.value);if(l)onSelectLang(l)},className:'w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-mirror-orange focus:border-mirror-orange outline-none'},
+                h('option',{value:''},'Select target language'),
+                LANGS.map(l=>h('option',{key:l.code,value:l.code},`${l.name} (${l.code})`)))),
+            h('p',{className:'text-xs text-gray-500 mb-4'},'The AI agent will automatically handle language switching, validation, and translation.'),
+            h('button',{disabled:!lang,onClick:onProceed,className:'w-full py-2.5 rounded-lg font-medium text-white bg-mirror-orange hover:bg-mirror-orange-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2'},
+              h(Sparkles,{size:14}),'Let us begin'),
+            h('button',{onClick:onCancel,className:'w-full mt-2 py-2 rounded-lg font-medium text-gray-500 hover:bg-gray-50 transition-colors text-sm'},'Cancel'))));
+    }
+
+    // ─── Agent Activity Feed ───────────────────────────────────────────
+    function AgentIcon({type,size=14}){
+      const icons={globe:Globe,lang:Languages,eye:Eye,check:CheckCircle2,file:FileText,sparkle:Sparkles,nav:Zap};
+      const C=icons[type]||Sparkles;
+      return h(C,{size});
+    }
+
+    function TypingDots(){
+      return h('span',{className:'inline-flex gap-0.5 ml-1'},
+        h('span',{className:'typing-dot w-1 h-1 rounded-full bg-gray-400 inline-block'}),
+        h('span',{className:'typing-dot w-1 h-1 rounded-full bg-gray-400 inline-block'}),
+        h('span',{className:'typing-dot w-1 h-1 rounded-full bg-gray-400 inline-block'}));
+    }
+
+    function AgentActivityFeed({steps,flow,lang}){
+      const endRef=useRef(null);
+      const allDone=steps.every(s=>s.status==='done');
+      useEffect(()=>{endRef.current?.scrollIntoView({behavior:'smooth'})},[steps]);
+
+      return h('div',{className:'flex flex-col h-full'},
+        h('div',{className:'p-4 border-b border-gray-200 shrink-0'},
+          h('div',{className:'flex items-center gap-2 mb-1'},
+            h('div',{className:'w-7 h-7 rounded-full bg-mirror-orange/10 flex items-center justify-center'},
+              h(Bot,{size:15,className:'text-mirror-orange'})),
+            h('div',null,
+              h('h2',{className:'font-semibold text-sm text-gray-900'},'Agent is working'),
+              h('p',{className:'text-xs text-gray-400'},'Setting up ',lang.name,' variant for ',flow.name)))),
+        h('div',{className:'flex-1 overflow-y-auto scrollbar-thin p-4'},
+          h('div',{className:'space-y-3'},
+            steps.map((step,i)=>{
+              if(step.status==='pending')return null;
+              return h('div',{key:step.id,className:'flex gap-3 slide-up'},
+                h('div',{className:'flex flex-col items-center shrink-0'},
+                  h('div',{className:`w-7 h-7 rounded-full flex items-center justify-center ${
+                    step.status==='working'?'bg-mirror-orange/10':'bg-green-50'}`},
+                    step.status==='working'
+                      ?h(Loader2,{size:14,className:'text-mirror-orange'})
+                      :h(CheckCircle2,{size:14,className:'text-mirror-success'})),
+                  i<steps.length-1&&h('div',{className:'w-px flex-1 bg-gray-200 mt-1 min-h-[12px]'})),
+                h('div',{className:'flex-1 pb-3'},
+                  h('p',{className:`text-sm ${step.status==='working'?'text-gray-900 font-medium':'text-gray-600'}`},
+                    step.label,
+                    step.status==='working'&&h(TypingDots)),
+                  h('p',{className:'text-xs text-gray-400 mt-0.5'},step.detail)));
+            }),
+            allDone&&h('div',{className:'flex gap-3 slide-up mt-1'},
+              h('div',{className:'w-7 h-7 rounded-full bg-mirror-orange/10 flex items-center justify-center shrink-0'},
+                h(Sparkles,{size:14,className:'text-mirror-orange'})),
+              h('div',null,
+                h('p',{className:'text-sm font-medium text-mirror-orange'},'All done! Preparing translations for your review...'))),
+            h('div',{ref:endRef}))));
+    }
+
+    // ─── Review Translations (A-5 sidebar) ─────────────────────────────
+    function ReviewTranslations({flow,lang,trans,onUpdate,onNext,onCancel}){
+      const[tab,setTab]=useState('with-inputs');
+      const[exp,setExp]=useState(()=>new Set([flow.screens.find(s=>s.inputs.length>0)?.id].filter(Boolean)));
+      const withInp=flow.screens.filter(s=>s.inputs.length>0);
+      const totalInputs=withInp.reduce((n,s)=>n+s.inputs.length,0);
+      const list=tab==='with-inputs'?withInp:flow.screens;
+      const toggle=id=>{setExp(p=>{const n=new Set(p);n.has(id)?n.delete(id):n.add(id);return n})};
+      const screenIdx=sid=>flow.screens.findIndex(s=>s.id===sid)+1;
+
+      return h('div',{className:'flex flex-col h-full fade-in'},
+        h('div',{className:'p-4 border-b border-gray-200 shrink-0'},
+          h('div',{className:'flex items-center gap-2 mt-1 mb-1'},
+            h(Sparkles,{size:16,className:'text-mirror-orange'}),
+            h('h2',{className:'font-semibold text-sm text-gray-900'},"Review '"+flow.name+"'")),
+          h('p',{className:'text-xs text-gray-500 mb-3'},'Review the workflow screens and translate input fields to localise your workflow'),
+          h('div',{className:'flex border border-gray-200 rounded-lg overflow-hidden mb-3'},
+            h('button',{onClick:()=>setTab('with-inputs'),className:`flex-1 py-2 text-xs font-medium transition-colors ${tab==='with-inputs'?'bg-white text-gray-900 shadow-sm':'bg-gray-50 text-gray-500'}`},'With inputs ('+withInp.length+')'),
+            h('button',{onClick:()=>setTab('all'),className:`flex-1 py-2 text-xs font-medium transition-colors ${tab==='all'?'bg-white text-gray-900 shadow-sm':'bg-gray-50 text-gray-500'}`},'All ('+flow.screens.length+')')),
+          h('div',{className:'flex items-center justify-between'},
+            h('span',{className:'text-xs text-gray-500'},withInp.length+' screens, '+totalInputs+' inputs'),
+            h('div',{className:'flex items-center gap-1.5'},
+              h('span',{className:'text-xs text-gray-500'},'Show inputs'),
+              h('div',{className:'w-8 h-[18px] bg-blue-500 rounded-full relative cursor-pointer'},
+                h('div',{className:'absolute right-0.5 top-0.5 w-[14px] h-[14px] bg-white rounded-full shadow-sm'}))))),
+        h('div',{className:'flex-1 overflow-y-auto scrollbar-thin p-4 space-y-2'},
+          list.map(screen=>{
+            const idx=screenIdx(screen.id);const isExp=exp.has(screen.id);const hasInp=screen.inputs.length>0;
+            return h('div',{key:screen.id,className:`rounded-lg border overflow-hidden ${hasInp?'border-mirror-orange/50':'border-gray-200'}`},
+              h('button',{onClick:()=>toggle(screen.id),className:'w-full flex items-center justify-between px-3 py-2.5 hover:bg-gray-50 transition-colors'},
+                h('div',{className:'flex items-center gap-2'},
+                  h('span',{className:'text-sm font-medium text-gray-900'},'Screen '+idx),
+                  hasInp&&h('span',{className:'text-xs text-mirror-orange font-medium flex items-center gap-1'},h(Sparkles,{size:10}),screen.inputs.length+' inputs')),
+                isExp?h(ChevronUp,{size:16,className:'text-gray-400'}):h(ChevronDown,{size:16,className:'text-gray-400'})),
+              isExp&&h('div',{className:'border-t border-gray-200 p-3'},
+                h('div',{className:'bg-gray-100 rounded h-24 flex items-center justify-center relative'},
+                  h('span',{className:'text-gray-400 text-xs'},screen.title),
+                  h('div',{className:'absolute bottom-2 right-2 w-5 h-5 rounded bg-mirror-orange flex items-center justify-center'},
+                    h(Maximize2,{size:9,className:'text-white'})))));
+          })),
+        h('div',{className:'px-4 py-3 border-t border-gray-200 flex gap-3 shrink-0'},
+          h('button',{onClick:onCancel,className:'flex-1 py-2.5 rounded-lg font-medium text-gray-500 hover:bg-gray-50 transition-colors'},'Cancel'),
+          h('button',{onClick:onNext,className:'flex-1 py-2.5 rounded-lg font-medium text-white bg-mirror-navy hover:bg-mirror-navy-hover transition-colors'},'Next')));
+    }
+
+    // ─── Disclaimer Modal ─────────────────────────────────────────────
+    function DisclaimerModal({checked,onToggle,onProceed,onClose}){
+      return h('div',{className:'flex flex-col h-full fade-in'},
+        h('div',{className:'flex-1 p-4 overflow-y-auto scrollbar-thin flex items-start justify-center pt-8'},
+          h('div',{className:'bg-white rounded-xl border border-gray-200 shadow-xl p-5 w-full'},
+            h('h2',{className:'text-lg font-semibold text-gray-900 mb-4'},'Disclaimer'),
+            h('p',{className:'text-sm text-gray-600 leading-relaxed mb-4'},'Mirror captures onscreen content to provide an interactive user experience. Authors are responsible for identifying and masking personally identifiable information (PII) and Sensitive Personal Information (SPI) before capturing screens.'),
+            h('ul',{className:'space-y-2.5 mb-5 ml-1'},
+              h('li',{className:'flex gap-2 text-sm text-gray-600'},
+                h('span',{className:'text-gray-400 mt-0.5'},'•'),
+                h('span',null,'PII/SPI marked by the author is scrubbed before leaving the browser and stored in a masked format.')),
+              h('li',{className:'flex gap-2 text-sm text-gray-600'},
+                h('span',{className:'text-gray-400 mt-0.5'},'•'),
+                h('span',null,'Normal edits retain the original content for processing purposes.')),
+              h('li',{className:'flex gap-2 text-sm text-gray-600'},
+                h('span',{className:'text-gray-400 mt-0.5'},'•'),
+                h('span',null,'By proceeding, you confirm that you have reviewed the screen for PII/SPI and applied necessary edits. ',h('a',{href:'#',className:'text-blue-500 hover:underline font-medium'},'Learn more')))),
+            h('label',{className:'flex gap-3 items-center cursor-pointer mb-6'},
+              h('div',{onClick:onToggle,className:`w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${checked?'bg-blue-500 border-blue-500':'border-gray-300'}`},
+                checked&&h(Check,{size:12,className:'text-white'})),
+              h('span',{className:'text-sm text-gray-700'},"Don't show this again")),
+            h('button',{disabled:!checked,onClick:onProceed,className:'w-full py-2.5 rounded-lg font-medium text-white bg-mirror-orange hover:bg-mirror-orange-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors mb-2'},'Acknowledge & Proceed'),
+            h('button',{onClick:onClose,className:'w-full py-2.5 rounded-lg font-medium text-mirror-orange border border-gray-200 hover:bg-gray-50 transition-colors'},'Close'))));
+    }
+
+    // ─── Pre-capture Checklist (A-9 sidebar) ─────────────────────────
+    function PreCaptureSidebar({flow,lang,checked,onToggle,onBegin,onCancel}){
+      return h('div',{className:'flex flex-col h-full fade-in'},
+        h('div',{className:'flex-1 p-4 overflow-y-auto scrollbar-thin'},
+          h('div',{className:'flex items-center gap-2 mb-1'},
+            h(Sparkles,{size:16,className:'text-mirror-orange'}),
+            h('h2',{className:'font-semibold text-sm text-gray-900'},'Pre-capture setup')),
+          h('p',{className:'text-xs text-gray-500 mb-5'},'Before auto-capture starts, please review this checklist and complete these quick steps.'),
+          h('div',{className:'space-y-4 mb-6'},
+            h('div',{className:'flex gap-3'},
+              h('div',{className:'w-6 h-6 rounded-full bg-mirror-orange/10 flex items-center justify-center shrink-0 mt-0.5'},
+                h(Sparkles,{size:12,className:'text-mirror-orange'})),
+              h('p',{className:'text-sm text-gray-700'},'Verify that the opened URL is accurate.')),
+            h('div',{className:'flex gap-3'},
+              h('div',{className:'w-6 h-6 rounded-full bg-mirror-orange/10 flex items-center justify-center shrink-0 mt-0.5'},
+                h(Sparkles,{size:12,className:'text-mirror-orange'})),
+              h('p',{className:'text-sm text-gray-700'},'Access settings and switch the interface language to ',h('span',{className:'font-medium'},lang.name))),
+            h('div',{className:'flex gap-3'},
+              h('div',{className:'w-6 h-6 rounded-full bg-mirror-orange/10 flex items-center justify-center shrink-0 mt-0.5'},
+                h(Sparkles,{size:12,className:'text-mirror-orange'})),
+              h('div',null,
+                h('p',{className:'text-sm text-gray-700'},'Navigate to the start screen'),
+                h('p',{className:'text-xs text-gray-400 mt-0.5'},'See the screenshot below for additional details.')))),
+          h('div',{className:'border border-gray-200 rounded-lg overflow-hidden mb-6'},
+            h('div',{className:'px-3 py-2 text-sm font-medium text-gray-900'},'Screen 1'),
+            h('div',{className:'px-3 pb-3'},
+              h('div',{className:'bg-gray-100 rounded h-28 flex items-center justify-center relative'},
+                h('span',{className:'text-gray-400 text-xs'},'Screenshot'),
+                h('div',{className:'absolute bottom-2 right-2 w-6 h-6 rounded bg-mirror-orange flex items-center justify-center'},
+                  h(Maximize2,{size:11,className:'text-white'}))))),
+          h('label',{className:'flex gap-3 items-start cursor-pointer'},
+            h('div',{onClick:onToggle,className:`w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 mt-0.5 transition-colors ${checked?'bg-blue-500 border-blue-500':'border-gray-300'}`},
+              checked&&h(Check,{size:12,className:'text-white'})),
+            h('span',{className:'text-sm text-gray-700'},"I've completed all the steps above and ready to begin the capture process"))),
+        h('div',{className:'px-4 py-3 border-t border-gray-200 flex gap-3 shrink-0'},
+          h('button',{onClick:onCancel,className:'flex-1 py-2.5 rounded-lg font-medium text-gray-500 hover:bg-gray-50 transition-colors'},'Cancel'),
+          h('button',{disabled:!checked,onClick:onBegin,className:'flex-1 py-2.5 rounded-lg font-medium text-white bg-mirror-orange hover:bg-mirror-orange-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors'},'Begin Capture')));
+    }
+
+    // ─── Review Translation Cards (A-5 main area) ───────────────────
+    function ReviewTranslationCards({flow,lang,trans,onUpdate}){
+      const [selected,setSelected]=useState(new Set());
+      const withInp=flow.screens.filter(s=>s.inputs.length>0);
+      const gt=sid=>trans.filter(t=>t.screenId===sid);
+      const screenIdx=sid=>flow.screens.findIndex(s=>s.id===sid)+1;
+      const allIds=trans.map(t=>t.inputId);
+      const toggleOne=id=>setSelected(p=>{const n=new Set(p);n.has(id)?n.delete(id):n.add(id);return n});
+      const toggleAll=()=>setSelected(p=>p.size===allIds.length?new Set():new Set(allIds));
+      const hasSelection=selected.size>0;
+      const retainDefault=()=>{selected.forEach(id=>onUpdate(id,trans.find(t=>t.inputId===id)?.dv||''));setSelected(new Set())};
+      const translateSel=()=>{setSelected(new Set())};
+
+      return h('div',{className:'p-6 space-y-6 max-w-3xl mx-auto relative z-20'},
+
+        hasSelection&&h('div',{className:'sticky top-0 z-30 bg-white/95 backdrop-blur-sm border border-blue-200 rounded-xl px-4 py-2.5 mb-2 flex items-center gap-3 shadow-lg slide-up'},
+          h('span',{className:'text-blue-600 text-xs font-semibold px-2.5 py-1 bg-blue-50 rounded-full border border-blue-200 flex items-center gap-1'},selected.size+' selected',
+            h('button',{onClick:()=>setSelected(new Set()),className:'ml-1 hover:text-blue-800'},h(XIcon,{size:11}))),
+          h('div',{className:'h-5 w-px bg-gray-200'}),
+          h('button',{onClick:retainDefault,className:'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors'},
+            h(ChevronUp,{size:12}),'Retain Default'),
+          h('button',{onClick:translateSel,className:'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-500 text-white hover:bg-blue-600 transition-colors'},
+            h(Languages,{size:12}),'Translate')),
+
+        withInp.map(screen=>{
+          const idx=screenIdx(screen.id);const st=gt(screen.id);
+          const screenSelected=st.filter(t=>selected.has(t.inputId)).length;
+          const allScreenSel=screenSelected===st.length;
+          const toggleScreen=()=>{const ids=st.map(t=>t.inputId);setSelected(p=>{const n=new Set(p);if(allScreenSel)ids.forEach(id=>n.delete(id));else ids.forEach(id=>n.add(id));return n})};
+          return h('div',{key:screen.id,className:'bg-white rounded-xl border border-gray-200 shadow-lg overflow-hidden slide-up'},
+            h('div',{className:'flex items-center justify-between px-5 py-3 border-b border-gray-200'},
+              h('div',{className:'flex items-center gap-2'},
+                h('span',{className:'text-sm font-semibold text-gray-900'},'Screen '+idx),
+                h('span',{className:'text-xs text-mirror-orange font-medium flex items-center gap-1'},h(Sparkles,{size:10}),screen.inputs.length+' inputs')),
+              h('button',{className:'text-gray-400 hover:text-gray-600'},h(XIcon,{size:16}))),
+            h('div',{className:'mx-5 mt-4 mb-3 p-3 bg-blue-50 border border-blue-100 rounded-lg'},
+              h('div',{className:'flex items-start gap-2'},
+                h('div',{className:'w-4 h-4 rounded-full bg-blue-500 flex items-center justify-center shrink-0 mt-0.5'},
+                  h('span',{className:'text-white text-[10px] font-bold'},'i')),
+                h('div',null,
+                  h('p',{className:'text-sm font-medium text-gray-900'},'Improved Translations'),
+                  h('p',{className:'text-xs text-gray-500'},'Smart translations are now available for all input fields. Review and update as needed.')))),
+            h('div',{className:'px-5 pb-4'},
+              h('table',{className:'w-full text-sm'},
+                h('thead',null,
+                  h('tr',{className:'border-b border-gray-200 text-left'},
+                    h('th',{className:'py-2 pr-3 w-8'},
+                      h('div',{onClick:toggleScreen,className:`w-4 h-4 rounded border-2 flex items-center justify-center cursor-pointer transition-colors ${allScreenSel?'bg-blue-500 border-blue-500':screenSelected>0?'bg-blue-200 border-blue-400':'border-gray-300 hover:border-gray-400'}`},
+                        allScreenSel&&h(Check,{size:10,className:'text-white'}),
+                        !allScreenSel&&screenSelected>0&&h(Minus,{size:10,className:'text-white'}))),
+                    h('th',{className:'py-2 pr-4 text-xs font-medium text-gray-500'},'Label'),
+                    h('th',{className:'py-2 pr-4 text-xs font-medium text-gray-500'},'English (en) ',h('span',{className:'text-blue-500'},'Primary language')),
+                    h('th',{className:'py-2 text-xs font-medium text-gray-500'},lang.name+' ('+lang.code+')'))),
+                h('tbody',null,
+                  st.map(t=>{
+                    const isSel=selected.has(t.inputId);
+                    return h('tr',{key:t.inputId,className:`border-b border-gray-100 ${isSel?'bg-blue-50/50':''}`},
+                      h('td',{className:'py-2.5 pr-3'},
+                        h('div',{onClick:()=>toggleOne(t.inputId),className:`w-4 h-4 rounded border-2 flex items-center justify-center cursor-pointer transition-colors ${isSel?'bg-blue-500 border-blue-500':'border-gray-300 hover:border-gray-400'}`},
+                          isSel&&h(Check,{size:10,className:'text-white'}))),
+                      h('td',{className:'py-2.5 pr-4 text-gray-600 text-xs'},t.label),
+                      h('td',{className:'py-2.5 pr-4 text-gray-800'},t.dv),
+                      h('td',{className:'py-2.5'},
+                        h('input',{value:t.tv,onChange:e=>onUpdate(t.inputId,e.target.value),
+                          className:'w-full px-2 py-1.5 bg-gray-50 rounded border border-gray-200 text-sm text-gray-800 focus:border-mirror-orange focus:ring-1 focus:ring-mirror-orange outline-none'})))})))));
+        }));
+    }
+
+    // ─── PII Review Cards (main area) ──────────────────────────────────
+    function PiiReviewCards({flow,piiFields,piiSelected,onToggleSelect,onRedact}){
+      const screensWithPii=Object.entries(piiFields).filter(([,f])=>f.length>0);
+      const hasSelection=piiSelected.size>0;
+      return h('div',{className:'p-6 space-y-5 max-w-2xl mx-auto relative z-20 fade-in'},
+        hasSelection&&h('div',{className:'sticky top-0 z-30 bg-white/95 backdrop-blur-sm border border-blue-200 rounded-xl px-4 py-2.5 mb-2 flex items-center gap-3 shadow-lg slide-up'},
+          h('span',{className:'text-blue-600 text-xs font-semibold px-2.5 py-1 bg-blue-50 rounded-full border border-blue-200 flex items-center gap-1'},piiSelected.size+' selected',
+            h('button',{onClick:()=>{piiSelected.forEach(id=>onToggleSelect(id))},className:'ml-1 hover:text-blue-800'},h(XIcon,{size:11}))),
+          h('div',{className:'h-5 w-px bg-gray-200'}),
+          h('button',{onClick:onRedact,className:'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-red-500 text-white hover:bg-red-600 transition-colors'},
+            h(Shield,{size:12}),'Redact Value')),
+        screensWithPii.map(([sid,fields])=>{
+          const screenObj=flow.screens.find(s=>s.id===sid);
+          const screenIdx=flow.screens.indexOf(screenObj)+1;
+          return h('div',{key:sid,className:'bg-white rounded-xl border border-gray-200 shadow-lg overflow-hidden slide-up'},
+            h('div',{className:'flex items-center justify-between px-5 py-3 border-b border-gray-200 bg-gray-50'},
+              h('div',{className:'flex items-center gap-2'},
+                h('span',{className:'text-sm font-semibold text-gray-900'},'Screen '+screenIdx),
+                h('span',{className:'text-xs text-red-500 font-medium flex items-center gap-1'},h(Shield,{size:10}),fields.length+' PII fields')),
+              h('button',{className:'text-gray-400 hover:text-gray-600'},h(XIcon,{size:16}))),
+            h('div',{className:'px-5 py-3'},
+              h('p',{className:'text-xs text-gray-500 mb-3'},screenObj?.title||'Screen '+screenIdx),
+              h('table',{className:'w-full text-sm'},
+                h('thead',null,
+                  h('tr',{className:'border-b border-gray-200 text-left'},
+                    h('th',{className:'py-2 pr-3 w-8'}),
+                    h('th',{className:'py-2 pr-4 text-xs font-medium text-gray-500'},'Field'),
+                    h('th',{className:'py-2 text-xs font-medium text-gray-500'},'Value'))),
+                h('tbody',null,
+                  fields.map(f=>{
+                    const isSel=piiSelected.has(f.id);
+                    return h('tr',{key:f.id,className:`border-b border-gray-100 ${isSel?'bg-red-50/50':''} ${f.redacted?'opacity-60':''}`},
+                      h('td',{className:'py-2.5 pr-3'},
+                        h('div',{onClick:()=>!f.redacted&&onToggleSelect(f.id),className:`w-4 h-4 rounded border-2 flex items-center justify-center cursor-pointer transition-colors ${f.redacted?'bg-gray-300 border-gray-300 cursor-not-allowed':isSel?'bg-red-500 border-red-500':'border-gray-300 hover:border-gray-400'}`},
+                          (isSel||f.redacted)&&h(Check,{size:10,className:'text-white'}))),
+                      h('td',{className:'py-2.5 pr-4 text-gray-700 text-xs font-medium'},f.label),
+                      h('td',{className:`py-2.5 text-sm ${f.redacted?'text-gray-400 font-mono':'text-gray-900'}`},f.value))})))));
+        }));
+    }
+
+    // ─── Countdown ─────────────────────────────────────────────────────
+    function Countdown({onComplete}){
+      const[c,setC]=useState(3);
+      useEffect(()=>{if(c===0){onComplete();return}const t=setTimeout(()=>setC(x=>x-1),1000);return()=>clearTimeout(t)},[c,onComplete]);
+      return h(Fragment,null,
+        h('p',{className:'text-gray-500 text-lg font-medium mb-6'},'Capture starting in'),
+        h('div',{key:c,className:'countdown-number text-[120px] font-bold text-blue-500 leading-none'},c));
+    }
+
+    // ─── Agent Help Popup ──────────────────────────────────────────────
+    function AgentHelpPopup({popup}){
+      const [elapsed,setElapsed]=useState(0);
+      useEffect(()=>{
+        const iv=setInterval(()=>setElapsed(Math.floor((Date.now()-popup.startTime)/1000)),200);
+        return()=>clearInterval(iv);
+      },[popup.startTime]);
+      const remaining=Math.max(0,Math.ceil((popup.duration-(Date.now()-popup.startTime))/1000));
+      return h('div',{className:'fixed inset-0 z-50 flex items-center justify-center pointer-events-none'},
+        h('div',{className:'absolute inset-0 bg-black/20'}),
+        h('div',{className:'relative bg-[#1e1e2e] rounded-2xl shadow-2xl border border-[#2a2a3e] px-8 py-6 max-w-xs w-full fade-in flex flex-col items-center',style:{boxShadow:'0 25px 60px rgba(0,0,0,0.5)',marginRight:'320px'}},
+          h('div',{className:'w-12 h-12 rounded-full bg-amber-500/15 flex items-center justify-center mb-4'},
+            h(Sparkles,{size:22,className:'text-amber-400 animate-pulse'})),
+          h('p',{className:'text-white text-sm font-semibold mb-2'},'AI Agent Invoked'),
+          h('p',{className:'text-gray-400 text-xs text-center leading-relaxed mb-4'},'Element not found at expected location. Analyzing screen to locate the correct element...'),
+          h('div',{className:'flex items-center gap-2 mb-4'},
+            h('div',{className:'w-1.5 h-1.5 rounded-full bg-amber-400 animate-bounce',style:{animationDelay:'0ms'}}),
+            h('div',{className:'w-1.5 h-1.5 rounded-full bg-amber-400 animate-bounce',style:{animationDelay:'150ms'}}),
+            h('div',{className:'w-1.5 h-1.5 rounded-full bg-amber-400 animate-bounce',style:{animationDelay:'300ms'}})),
+          h('div',{className:'border-t border-[#2a2a3e] w-full pt-3 flex items-center justify-between'},
+            h('span',{className:'text-gray-500 text-xs'},'Skip this step'),
+            h('span',{className:'text-gray-500 text-xs'},`Waiting ${remaining}s`))));
+    }
+
+    // ─── Floating Capture Widget ───────────────────────────────────────
+    function CaptureWidget({captured,total,aiActive}){
+      return h('div',{className:'fixed bottom-6 right-6 z-[100] bg-[#2c3e50] rounded-xl px-4 py-3 flex items-center gap-4 shadow-2xl text-white min-w-[300px]'},
+        h(Grid,{size:18,className:'text-gray-300'}),h(Pause,{size:18,className:'text-gray-300'}),
+        h('div',{className:`w-3 h-3 rounded-full ${aiActive?'bg-amber-400 recording-dot':'bg-mirror-recording recording-dot'}`}),
+        h('div',{className:'flex-1'},
+          aiActive
+            ?h(Fragment,null,
+              h('p',{className:'text-sm font-medium text-amber-300 flex items-center gap-1.5'},h(Sparkles,{size:13}),'AI Agent analyzing...'),
+              h('p',{className:'text-xs text-gray-400'},'Element not found — resolving'))
+            :h(Fragment,null,
+              h('p',{className:'text-sm font-medium'},'Screens captured'),
+              h('p',{className:'text-xs text-gray-400'},`${captured}/${total} screens`))),
+        h(Check,{size:18,className:'text-gray-300'}),h(Maximize2,{size:18,className:'text-gray-300'}));
+    }
+
+    // ─── Capture Complete ──────────────────────────────────────────────
+    function CaptureComplete({flow,lang,onReset,screenResults,piiShowAll,onTogglePii,overflowOpen,onToggleOverflow}){
+      const tot=flow.totalScreens;
+      const capturedCount=screenResults.length;
+      const failCount=screenResults.filter(r=>r.status==='fail').length;
+      const successAI=screenResults.filter(r=>r.aiAssisted&&r.status==='success').length;
+      const allSuccess=failCount===0&&capturedCount>=tot;
+      const stopped=failCount>0;
+      const pct=Math.round((capturedCount/tot)*100);
+      const piiScreenCount=Object.keys(PII_FIELDS).length;
+
+      return h('div',{className:'flex flex-col h-full fade-in'},
+        h('div',{className:'flex-1 p-4 overflow-y-auto scrollbar-thin'},
+          h('div',{className:'flex items-center gap-2 mb-3'},
+            h(Sparkles,{size:16,className:'text-mirror-orange'}),
+            h('h2',{className:'font-semibold text-sm text-gray-900'},stopped?'Adding language to workflow...':'Capture complete!')),
+
+          h('div',{className:'mb-3'},
+            h('div',{className:'flex items-center gap-2 mb-1.5'},
+              h('div',{className:'flex-1 h-2 bg-gray-200 rounded-full overflow-hidden'},
+                h('div',{className:`h-full rounded-full transition-all duration-500 ${stopped?'bg-gradient-to-r from-red-400 to-red-500':'bg-gradient-to-r from-mirror-orange to-mirror-coral'}`,style:{width:pct+'%'}})),
+              h('span',{className:'text-xs font-medium text-gray-600 shrink-0 w-6 text-right'},pct)),
+            h('div',{className:'flex items-center justify-between'},
+              h('div',{className:'flex items-center gap-1.5'},
+                h('button',{className:'inline-flex items-center gap-1.5 px-3 py-1 rounded-md border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors'},
+                  h('span',{className:'w-0 h-0 border-l-[5px] border-l-gray-500 border-y-[4px] border-y-transparent'}),'Resume',
+                  h(ChevronDown,{size:12,className:'text-gray-400 ml-0.5'}))),
+              h('span',{className:'text-xs text-gray-500'},`Screen (${capturedCount}/${tot})`))),
+
+          stopped&&h('div',{className:'mb-4 bg-amber-50 border border-amber-200 rounded-lg p-3 flex items-start gap-2.5'},
+            h(AlertTriangle,{size:16,className:'text-amber-500 shrink-0 mt-0.5'}),
+            h('div',null,
+              h('p',{className:'text-sm font-semibold text-gray-900'},'Please note'),
+              h('p',{className:'text-xs text-gray-600 mt-0.5 leading-relaxed'},'The error may stem from issues in earlier screens. Review the flow to resolve it.'))),
+
+          h('div',{className:'flex items-center justify-between mb-3 px-1'},
+            h('div',{className:'flex items-center gap-2'},
+              h(AlertTriangle,{size:14,className:'text-amber-500'}),
+              h('span',{className:'text-xs font-semibold text-gray-800'},`${piiScreenCount} screens with PII`)),
+            h('div',{className:'flex items-center gap-2'},
+              h('span',{className:'text-[10px] text-gray-500'},'Show All'),
+              h('button',{onClick:onTogglePii,className:`relative w-9 h-5 rounded-full transition-colors ${piiShowAll?'bg-blue-500':'bg-gray-300'}`},
+                h('div',{className:`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${piiShowAll?'translate-x-4':'translate-x-0.5'}`})))),
+
+          h('div',{className:'space-y-3'},screenResults.slice().reverse().map((result,i)=>{
+            const idx=result.screenIdx;
+            const screen=flow.screens[Math.min(idx-1,flow.screens.length-1)];
+            const isFail=result.status==='fail';
+            const isAI=result.aiAssisted;
+            const isOverflowOpen=overflowOpen===idx;
+            return h('div',{key:idx,className:`border rounded-lg overflow-hidden slide-up ${isFail?'border-red-300 bg-red-50/30':'border-gray-200'}`,style:{animationDelay:`${i*0.05}s`}},
+              h('div',{className:'flex items-center justify-between px-3 py-2'},
+                h('div',{className:'flex items-center gap-2 flex-wrap'},
+                h('span',{className:'text-sm font-medium text-gray-900'},`Screen ${idx}`),
+                  isAI&&!isFail&&h('span',{className:'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-700 border border-amber-200'},h(Sparkles,{size:9}),'AI Assisted')),
+                h('div',{className:'flex items-center gap-2'},
+                  isFail
+                    ?h('span',{className:'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-100 text-red-600 border border-red-200'},'Action Required')
+                    :h('span',{className:'flex items-center gap-1 text-xs font-medium text-mirror-success'},h(CheckCircle2,{size:14}),'Success'),
+                  h('div',{className:'relative'},
+                    h('button',{onClick:()=>onToggleOverflow(idx),className:'p-0.5 hover:bg-gray-100 rounded'},h(MoreVertical,{size:14,className:'text-gray-400'})),
+                    isOverflowOpen&&h('div',{className:'absolute right-0 top-6 w-44 bg-white rounded-lg shadow-xl border border-gray-200 py-1 z-50'},
+                      isFail&&h('button',{className:'w-full px-3 py-2 text-left text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2 font-medium'},h(MousePointer,{size:12,className:'text-gray-400'}),'Recapture Manually'),
+                      h('button',{className:'w-full px-3 py-2 text-left text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2'},h(Eye,{size:12,className:'text-gray-400'}),'View Screenshot'),
+                      h('button',{className:'w-full px-3 py-2 text-left text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2'},h(ExternalLink,{size:12,className:'text-gray-400'}),'Open in Editor'))))),
+              h('div',{className:'px-3 pb-2'},h('p',{className:'text-xs text-gray-500 mb-2'},screen?.title||`Screen ${idx}`),
+                h('div',{className:`rounded h-24 flex items-center justify-center relative ${isFail?'bg-red-50 border border-red-200':'bg-gray-100'}`},
+                  isFail
+                    ?h('div',{className:'w-full h-full rounded overflow-hidden relative'},
+                      h('div',{className:'absolute inset-0 bg-gray-200 flex items-center justify-center'},
+                        h('span',{className:'text-gray-400 text-xs'},'Screenshot')),
+                      h('div',{className:'absolute bottom-2 right-2 w-7 h-7 rounded-lg bg-mirror-orange flex items-center justify-center shadow-md'},h(Maximize2,{size:12,className:'text-white'})))
+                    :h(Fragment,null,
+                      h('span',{className:'text-gray-400 text-xs'},'Screenshot'),
+                      h('div',{className:'absolute bottom-2 right-2 w-6 h-6 rounded bg-mirror-orange flex items-center justify-center'},h(Maximize2,{size:11,className:'text-white'}))))));
+          })),
+
+          !stopped&&h('div',{className:'mt-4 bg-white border border-gray-200 rounded-lg p-3 flex items-start gap-3 shadow-sm'},
+            h(CheckCircle2,{size:18,className:'text-mirror-success shrink-0 mt-0.5'}),
+            h('div',{className:'flex-1'},
+              h('p',{className:'text-sm font-medium text-gray-900'},'Automatic recapture was successful!'),
+              successAI>0&&h('p',{className:'text-xs text-amber-600 mt-0.5 flex items-center gap-1'},h(Sparkles,{size:10}),`AI agent resolved ${successAI} screen${successAI>1?'s':''}`),
+              h('button',{className:'text-xs text-blue-500 hover:underline mt-1'},'Preview on Dashboard')),
+            h('button',{className:'text-gray-400 hover:text-gray-600'},h(XIcon,{size:14})))),
+
+        h('div',{className:'px-4 py-3 border-t border-gray-200 flex gap-3 shrink-0'},
+          h('button',{onClick:onReset,className:'flex-1 py-2.5 rounded-lg font-medium text-gray-500 hover:bg-gray-50 transition-colors'},'Cancel'),
+          h('button',{className:'flex-1 py-2.5 rounded-lg font-medium text-white bg-mirror-coral hover:bg-mirror-coral-hover transition-colors'},stopped?'Resume':'Preview')));
+    }
+
+    // ─── Flow Detail (behind modal) ────────────────────────────────────
+    function FlowDetail({flow}){
+      return h('div',{className:'p-4'},
+        h('div',{className:'flex items-center gap-3 mb-3'},
+          h('div',{className:'w-8 h-8 rounded bg-red-100 flex items-center justify-center'},h(MonitorPlay,{size:14,className:'text-red-500'})),
+          h('span',{className:'font-medium text-sm text-gray-900 truncate'},flow.name)),
+        h('div',{className:'flex items-center gap-2 mb-3'},
+          h('div',{className:'flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700'},'English (default)'),
+          h('button',{className:'w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center hover:bg-gray-50'},h('span',{className:'text-gray-400 text-lg'},'+'))),
+        h('div',{className:'space-y-3'},flow.screens.slice(0,2).map((s,i)=>
+          h('div',{key:s.id,className:'border border-mirror-orange/40 rounded-lg overflow-hidden'},
+            h('div',{className:'flex items-center justify-between px-3 py-2'},h('span',{className:'text-sm font-medium text-gray-900'},`Screen ${i+1}`),h(MoreVertical,{size:14,className:'text-gray-400'})),
+            h('div',{className:'px-3 pb-2'},h('p',{className:'text-xs text-gray-500 mb-2'},s.title),
+              h('div',{className:'bg-gray-100 rounded h-24 flex items-center justify-center'},h('span',{className:'text-gray-400 text-xs'},'Screenshot')))))));
+    }
+
+    // ─── Sidebar Shell ─────────────────────────────────────────────────
+    function MirrorSidebar({wizard:w}){
+      const [menuOpen,setMenuOpen]=useState(false);
+      const showBack=['language-select','review-translations','pre-capture','disclaimer'].includes(w.step);
+      const hideSidebar=w.step==='capturing'||w.step==='countdown';
+
+      return h(Fragment,null,
+        !hideSidebar&&h('div',{className:'fixed right-0 top-0 h-screen w-[320px] bg-white text-gray-900 flex flex-col shadow-xl z-50 border-l border-gray-200'},
+          h('div',{className:'flex items-center justify-between px-4 py-3 border-b border-gray-200 shrink-0'},
+            h('div',{className:'flex items-center gap-1.5'},
+              showBack&&h('button',{onClick:w.goBack,className:'p-0.5 hover:bg-gray-100 rounded transition-colors text-gray-600'},h(ChevronLeft,{size:20})),
+              h('span',{className:'font-semibold text-base'},'Mirror')),
+            h('div',{className:'flex items-center gap-0.5'},
+              h('button',{className:'p-1.5 hover:bg-gray-100 rounded transition-colors'},h(Pin,{size:14,className:'text-gray-400'})),
+              h('button',{className:'p-1.5 hover:bg-gray-100 rounded transition-colors'},h(Minus,{size:14,className:'text-gray-400'})),
+              h('button',{className:'p-1.5 hover:bg-gray-100 rounded transition-colors'},h(XIcon,{size:14,className:'text-gray-400'})))),
+          h('div',{className:'flex-1 overflow-hidden relative'},
+            w.step==='flow-picker'&&h(FlowPicker,{onSelect:w.selectFlow}),
+            w.step==='language-select'&&w.flow&&h(Fragment,null,
+              h(FlowDetail,{flow:w.flow}),
+              h(LanguageModal,{lang:w.lang,onSelectLang:w.selectLang,onProceed:w.proceed,onCancel:w.goBack})),
+            w.step==='review-translations'&&w.flow&&w.lang&&h(ReviewTranslations,{flow:w.flow,lang:w.lang,trans:w.trans,onUpdate:w.updateTrans,onNext:w.goToPreCapture,onCancel:w.goBack}),
+            w.step==='pre-capture'&&w.flow&&w.lang&&h(PreCaptureSidebar,{flow:w.flow,lang:w.lang,checked:w.checkConfirmed,onToggle:w.toggleCheck,onBegin:w.startCountdown,onCancel:w.goBack}),
+            w.step==='disclaimer'&&h(DisclaimerModal,{checked:w.disclaimerChecked,onToggle:w.toggleDisclaimer,onProceed:w.acknowledgeDisclaimer,onClose:w.goBack}),
+            w.step==='countdown'&&h('div',{className:'flex flex-col items-center justify-center h-full text-center px-6'},
+              h('div',{className:'w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center mb-4'},
+                h(MonitorPlay,{size:22,className:'text-blue-500'})),
+              h('p',{className:'text-sm font-semibold text-gray-900'},'Preparing to capture'),
+              h('p',{className:'text-xs text-gray-500 mt-1.5'},'The screen is being controlled by the system')),
+            w.step==='complete'&&w.flow&&w.lang&&h(CaptureComplete,{flow:w.flow,lang:w.lang,onReset:w.reset,screenResults:w.screenResults,piiShowAll:w.piiShowAll,onTogglePii:w.togglePiiShowAll,overflowOpen:w.overflowOpen,onToggleOverflow:w.toggleOverflow}))),
+        w.step==='capturing'&&w.flow&&h(CaptureWidget,{captured:w.captured,total:w.flow.totalScreens,aiActive:w.aiActive}),
+
+        h('div',{className:'fixed bottom-5 left-5 z-[60]'},
+          h('div',{className:'relative'},
+            h('button',{onClick:()=>setMenuOpen(!menuOpen),className:'flex items-center gap-2 px-4 py-2.5 bg-white rounded-xl shadow-lg border border-gray-200 hover:shadow-xl hover:border-gray-300 transition-all text-sm font-medium text-gray-700'},
+              h(MenuIcon,{size:16,className:'text-gray-500'}),
+              'Flow Menu',
+              h('div',{className:`w-2 h-2 rounded-full shrink-0 ${w.flowMode==='happy'?'bg-green-400':'bg-red-400'}`})),
+            menuOpen&&h('div',{className:'absolute left-0 bottom-12 w-60 bg-white rounded-xl shadow-2xl border border-gray-200 py-2 fade-in'},
+              h('p',{className:'px-3 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider'},'Demo Flows'),
+              h('button',{onClick:()=>{w.setFlowMode('happy');w.reset();setMenuOpen(false)},className:`w-full px-3 py-2.5 text-left text-xs flex items-center gap-2.5 ${w.flowMode==='happy'?'bg-green-50 text-green-700 font-semibold':'text-gray-700 hover:bg-gray-50'}`},
+                h(CheckCircle2,{size:14,className:w.flowMode==='happy'?'text-green-500':'text-gray-300'}),
+                h('div',null,h('span',null,'Happy Flow'),h('p',{className:'text-[10px] text-gray-400 font-normal mt-0.5'},'All screens captured successfully'))),
+              h('button',{onClick:()=>{w.setFlowMode('error');w.reset();setMenuOpen(false)},className:`w-full px-3 py-2.5 text-left text-xs flex items-center gap-2.5 ${w.flowMode==='error'?'bg-red-50 text-red-700 font-semibold':'text-gray-700 hover:bg-gray-50'}`},
+                h(AlertTriangle,{size:14,className:w.flowMode==='error'?'text-red-500':'text-gray-300'}),
+                h('div',null,h('span',null,'AI Error Flow'),h('p',{className:'text-[10px] text-gray-400 font-normal mt-0.5'},'AI encounters unresolvable element'))),
+              h('div',{className:'border-t border-gray-100 my-1'}),
+              h('div',{className:'px-3 py-1.5 flex items-center gap-2'},
+                h('div',{className:`w-2 h-2 rounded-full ${w.flowMode==='happy'?'bg-green-400':'bg-red-400'}`}),
+                h('span',{className:'text-[10px] text-gray-500'},`Active: ${w.flowMode==='happy'?'Happy Flow':'AI Error Flow'}`))))));
+    }
+
+    // ─── Capture Screen Renderer ────────────────────────────────────────
+    function renderCaptureScreen(screen,idx,flow,lang){
+      const lc=lang?.code||'en';
+      const sn=idx+1;const tot=flow.screens.length;
+      const hasInp=screen.inputs.length>0;
+      const title=screen.title;const desc=screen.desc;
+
+      if(hasInp){
+        return h('div',{className:'mx-6 mt-4'},
+          h('div',{className:'bg-white rounded-lg border border-gray-200 shadow-sm'},
+            h('div',{className:'px-6 py-4 border-b border-gray-200 flex items-center justify-between'},
+              h('div',null,h('h2',{className:'text-base font-semibold text-gray-900'},title),h('p',{className:'text-xs text-gray-500 mt-0.5'},desc)),
+              h('span',{className:'text-xs text-gray-400 shrink-0'},'Screen '+sn+' of '+tot)),
+            h('div',{className:'p-6'},
+              h('div',{className:'grid grid-cols-2 gap-4'},
+                screen.inputs.map(inp=>
+                  h('div',{key:inp.id},
+                    h('label',{className:'block text-xs font-medium text-gray-500 mb-1'},tr(inp.label,lc)),
+                    h('div',{className:'border border-gray-300 rounded-lg px-3 py-2.5 bg-white text-sm text-gray-800'},tr(inp.dv,lc))))))));
+      }
+      const isSave=title.toLowerCase().includes('save');
+      const isSelect=title.toLowerCase().includes('select')||title.toLowerCase().includes('status');
+      if(isSave){
+        return h('div',{className:'mx-6 mt-4'},
+          h('div',{className:'bg-white rounded-lg border border-gray-200 shadow-sm p-8'},
+            h('div',{className:'flex items-center justify-between mb-6'},
+              h('h2',{className:'text-base font-semibold text-gray-900'},title),
+              h('span',{className:'text-xs text-gray-400'},'Screen '+sn+' of '+tot)),
+            h('div',{className:'flex items-center justify-center py-12'},
+              h('div',{className:'text-center'},
+                h('div',{className:'w-16 h-16 rounded-full bg-green-50 flex items-center justify-center mx-auto mb-4'},
+                  h(Check,{size:32,className:'text-green-500'})),
+                h('p',{className:'text-sm font-medium text-gray-900 mb-3'},'Saving record...'),
+                h('button',{className:'px-8 py-2.5 bg-blue-600 text-white rounded font-medium text-sm shadow-sm'},'Save')))));
+      }
+      if(isSelect){
+        return h('div',{className:'mx-6 mt-4'},
+          h('div',{className:'bg-white rounded-lg border border-gray-200 shadow-sm p-8'},
+            h('div',{className:'flex items-center justify-between mb-6'},
+              h('h2',{className:'text-base font-semibold text-gray-900'},title),
+              h('span',{className:'text-xs text-gray-400'},'Screen '+sn+' of '+tot)),
+            h('div',{className:'max-w-sm'},
+              h('label',{className:'block text-xs font-medium text-gray-500 mb-1'},'Lead Status'),
+              h('div',{className:'border-2 border-blue-400 rounded-lg overflow-hidden shadow-sm'},
+                ['New','Working','Qualified','Unqualified'].map((opt,i)=>
+                  h('div',{key:opt,className:`px-3 py-2.5 text-sm cursor-pointer ${i===0?'bg-blue-50 text-blue-700 font-medium':'text-gray-600 hover:bg-gray-50'}`},opt))))));
+      }
+      const isClick=title.toLowerCase().includes('click');
+      return h('div',{className:'mx-6 mt-4'},
+        h('div',{className:'bg-white rounded-lg border border-gray-200 shadow-sm p-8'},
+          h('div',{className:'flex items-center justify-between mb-6'},
+            h('h2',{className:'text-base font-semibold text-gray-900'},title),
+            h('span',{className:'text-xs text-gray-400'},'Screen '+sn+' of '+tot)),
+          h('div',{className:'flex items-center justify-center py-10'},
+            h('div',{className:'text-center'},
+              h('div',{className:'w-14 h-14 rounded-full bg-blue-50 flex items-center justify-center mx-auto mb-4'},
+                h(MonitorPlay,{size:28,className:'text-blue-500'})),
+              h('p',{className:'text-sm text-gray-500 mb-4'},desc),
+              isClick&&h('button',{className:'px-6 py-2.5 bg-blue-600 text-white rounded font-medium text-sm ring-2 ring-blue-300 ring-offset-2'},
+                title.replace(/Click on |Click /i,''))))));
+    }
+
+    // ─── Mock Salesforce ───────────────────────────────────────────────
+    function MockApp({wizard:w}){
+      const sidebarHidden=w.step==='capturing'||w.step==='countdown';
+      const pr=sidebarHidden?'pr-0':'pr-[320px]';
+      const sidebarW=sidebarHidden?0:320;
+      const isCapturing=w.step==='capturing';
+      const flow=w.flow;const lang=w.lang;const lc=lang?.code||'en';
+      const showBorder=w.step==='countdown'||isCapturing;
+
+      let url='https://whatfix--prerelease.sandbox.lightning.force.com';
+      if(flow){
+        if(isCapturing){
+          const si=Math.min(w.captured,flow.screens.length-1);
+          url=flow.url+'/lightning/r/Lead/screen'+(si+1);
+        }else if(['review-translations','pre-capture','disclaimer','countdown'].includes(w.step)){
+          url=flow.url+flow.firstScreenPath;
+        }
+      }
+
+      const useTr=isCapturing||['review-translations','pre-capture','disclaimer','countdown','complete'].includes(w.step);
+      const tlc=useTr?lc:'en';
+      const navItems=NAV_TR[tlc]||NAV_TR.en;
+      const headers=HDR_TR[tlc]||HDR_TR.en;
+      const sec=SEC_TR[tlc]||SEC_TR.en;
+
+      const rows=[{name:'Kini',company:'Whatfix',title:'',email:''},{name:'John Doe',company:'Doe Enterprises',title:'VP',email:'john.doe83@doeofficial.com'},{name:'Ansh M',company:'Whatfix',title:'Analyst',email:''},{name:'Jane Doe',company:'Acme',title:'',email:''},{name:'Test Lead Core',company:'xyz',title:'',email:''},{name:'test',company:'test',title:'',email:''},{name:'Ansh Mehta',company:'Abcd',title:'',email:''},{name:'John Doe',company:'Acme',title:'',email:''}];
+
+      const captureIdx=isCapturing?Math.min(w.captured,(flow?.screens.length||1)-1):-1;
+      const captureScreen=captureIdx>=0&&flow?flow.screens[captureIdx]:null;
+
+      return h('div',{className:`min-h-screen bg-white ${pr} transition-all duration-300`},
+        h('div',{className:'bg-[#0d2137] text-white text-xs px-4 py-2'},
+          h('span',{className:'text-gray-300'},url)),
+
+        h('div',{className:'bg-[#16325c] px-6 py-2 flex items-center gap-6'},
+          h('div',{className:'flex items-center gap-2'},h('div',{className:'w-8 h-8 rounded bg-white/10'}),h('span',{className:'text-white font-semibold text-sm'},'Sales'),
+            useTr&&lang&&h('span',{className:'ml-2 px-2 py-0.5 bg-blue-500/80 rounded text-xs text-white font-medium fade-in'},lang.name)),
+          h('nav',{className:'flex gap-5 text-sm text-blue-200'},navItems.map((item,i)=>h('button',{key:i,className:`pb-1 hover:text-white transition-colors ${i===2?'text-white border-b-2 border-white':''}`},item)))),
+        h('div',{className:'flex justify-center py-4 bg-[#f4f6f9]'},h('div',{className:'w-[480px] bg-white border border-gray-300 rounded-md px-4 py-2 text-sm text-gray-400'},sec.search)),
+
+        w.step==='review-translations'&&flow&&lang
+          ?h(ReviewTranslationCards,{flow:flow,lang:lang,trans:w.trans,onUpdate:w.updateTrans})
+          :w.step==='complete'&&w.piiShowAll&&flow
+          ?h(PiiReviewCards,{flow:flow,piiFields:w.piiFields,piiSelected:w.piiSelected,onToggleSelect:w.togglePiiSelect,onRedact:w.redactPii})
+          :isCapturing&&captureScreen
+          ?h('div',{key:'cap-'+captureIdx,className:'fade-in'},renderCaptureScreen(captureScreen,captureIdx,flow,lang))
+          :h('div',{className:'bg-white mx-6 mt-2 rounded-lg border border-gray-200 shadow-sm'},
+              h('div',{className:'px-4 py-3 border-b border-gray-200'},
+                h('div',{className:'flex items-center gap-2'},h('div',{className:'w-7 h-7 rounded bg-blue-500 flex items-center justify-center'},h('span',{className:'text-white text-xs font-bold'},'L')),h('div',null,h('p',{className:'text-xs text-gray-500'},sec.leads),h('p',{className:'text-sm font-semibold'},sec.recent))),
+                h('p',{className:'text-xs text-gray-400 mt-1'},'8 '+sec.items+' · '+sec.updated)),
+          h('table',{className:'w-full text-sm'},
+                h('thead',null,h('tr',{className:'border-b border-gray-200 text-left text-xs text-gray-500 font-medium'},h('th',{className:'px-4 py-2 w-10'},h('input',{type:'checkbox',disabled:true,className:'opacity-50'})),headers.map(c=>h('th',{key:c,className:'px-4 py-2'},c)))),
+            h('tbody',null,rows.map((r,i)=>h('tr',{key:i,className:'border-b border-gray-100 hover:bg-blue-50/50'},h('td',{className:'px-4 py-2.5'},h('input',{type:'checkbox',disabled:true,className:'opacity-50'})),h('td',{className:'px-4 py-2.5 text-blue-600 font-medium'},r.name),h('td',{className:'px-4 py-2.5 text-gray-600'},r.title),h('td',{className:'px-4 py-2.5 text-blue-600'},r.company),h('td',{className:'px-4 py-2.5'}),h('td',{className:'px-4 py-2.5'}),h('td',{className:'px-4 py-2.5 text-gray-600'},r.email)))))),
+
+        (['review-translations','pre-capture','disclaimer'].includes(w.step)||(w.step==='complete'&&w.piiShowAll))&&h('div',{className:'fixed inset-0 bg-black/10 z-10 pointer-events-none transition-opacity',style:{right:sidebarW+'px'}}),
+
+        h('div',{className:'fixed bottom-0 left-0 bg-white border-t border-gray-200 px-6 py-2 flex items-center gap-4 text-xs text-gray-500 transition-all z-20',style:{right:sidebarW+'px'}},h('span',null,'⚡ Chatter Publisher'),h('span',null,'⚡ Chatter Feed')),
+
+        w.step==='countdown'&&h('div',{className:'fixed inset-0 z-40 flex flex-col items-center justify-center',style:{right:sidebarW+'px'}},
+          h('div',{className:'absolute inset-0 bg-white/70 backdrop-blur-sm'}),
+          h('div',{className:'relative z-10 flex flex-col items-center'},
+            h(Countdown,{onComplete:w.startCapture}))),
+
+        showBorder&&h('div',{className:'fixed inset-0 z-30 pointer-events-none system-control-border',style:{right:sidebarW+'px'}},
+          h('div',{className:'absolute top-3 left-1/2 -translate-x-1/2'},
+            h('span',{className:'bg-blue-500 text-white text-xs font-medium px-3 py-1 rounded-full shadow-lg'},'System Controlled'))),
+
+        w.aiActive&&w.step==='capturing'&&w.aiPopup&&h(AgentHelpPopup,{popup:w.aiPopup}));
+    }
+
+    // ─── App ───────────────────────────────────────────────────────────
+    function App(){
+      const w=useAgentWizard();
+      return h('div',{className:'min-h-screen'},h(MockApp,{wizard:w}),h(MirrorSidebar,{wizard:w}));
+    }
+    createRoot(document.getElementById('root')).render(h(App));
+  </script>
+</body>
+</html>
